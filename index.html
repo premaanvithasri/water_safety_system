@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Water Safety Awareness System</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #eef6fb;
+        text-align: center;
+        padding: 30px;
+    }
+
+    h1 {
+        color: #2c3e50;
+    }
+
+    h3 {
+        color: #555;
+        margin-top: 5px;
+    }
+
+    .container {
+        width: 65%;
+        margin: auto;
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .status-box {
+        padding: 20px;
+        border-radius: 8px;
+        font-size: 20px;
+        font-weight: bold;
+        margin: 20px 0;
+        transition: 0.5s;
+    }
+
+    .safe {
+        background: #2ecc71;
+        color: white;
+    }
+
+    .caution {
+        background: #f1c40f;
+        color: black;
+    }
+
+    .unsafe {
+        background: #e74c3c;
+        color: white;
+    }
+
+    .values {
+        margin-top: 12px;
+        font-size: 16px;
+        font-weight: normal;
+        line-height: 1.7;
+    }
+
+    .footer {
+        margin-top: 20px;
+        font-size: 14px;
+        color: #555;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>🚰 Water Safety Awareness System</h1>
+<h3>(Design Thinking & Innovation – Software Prototype)</h3>
+
+<div class="container">
+
+    <div id="statusBox" class="status-box safe">
+        STATUS: SAFE TO DRINK
+        <div class="values">
+            pH = 7.2 <br>
+            TDS = 180 ppm <br>
+            E. coli = Absent <br>
+            Hardness = 120 mg/L <br>
+            Fluoride = 0.8 mg/L
+        </div>
+    </div>
+
+    <div class="footer">
+        Water quality is automatically monitored and updated every 5 seconds.
+    </div>
+
+</div>
+
+<script>
+function updateWaterStatus() {
+    // Simulated sensor values
+    let pH = (Math.random() * (9 - 5) + 5).toFixed(1);
+    let tds = Math.floor(Math.random() * (700 - 100) + 100);
+    let ecoli = Math.random() < 0.75 ? "Absent" : "Present";
+    let hardness = Math.floor(Math.random() * (400 - 50) + 50);
+    let fluoride = (Math.random() * (2 - 0.3) + 0.3).toFixed(2);
+
+    let statusBox = document.getElementById("statusBox");
+
+    // Decision logic
+    if (
+        pH >= 6.5 && pH <= 8.5 &&
+        tds <= 300 &&
+        ecoli === "Absent" &&
+        hardness <= 200 &&
+        fluoride <= 1.5
+    ) {
+        statusBox.className = "status-box safe";
+        statusBox.innerHTML = `
+            STATUS: SAFE TO DRINK
+            <div class="values">
+                pH = ${pH}<br>
+                TDS = ${tds} ppm<br>
+                E. coli = ${ecoli}<br>
+                Hardness = ${hardness} mg/L<br>
+                Fluoride = ${fluoride} mg/L
+            </div>`;
+    }
+    else if (
+        ecoli === "Absent" &&
+        tds <= 500 &&
+        fluoride <= 2
+    ) {
+        statusBox.className = "status-box caution";
+        statusBox.innerHTML = `
+            STATUS: CAUTION
+            <div class="values">
+                pH = ${pH}<br>
+                TDS = ${tds} ppm<br>
+                E. coli = ${ecoli}<br>
+                Hardness = ${hardness} mg/L<br>
+                Fluoride = ${fluoride} mg/L
+            </div>`;
+    }
+    else {
+        statusBox.className = "status-box unsafe";
+        statusBox.innerHTML = `
+            STATUS: NOT SAFE TO DRINK
+            <div class="values">
+                pH = ${pH}<br>
+                TDS = ${tds} ppm<br>
+                E. coli = ${ecoli}<br>
+                Hardness = ${hardness} mg/L<br>
+                Fluoride = ${fluoride} mg/L
+            </div>`;
+    }
+}
+
+// Run immediately on load
+updateWaterStatus();
+
+// Auto-update every 5 seconds
+setInterval(updateWaterStatus, 5000);
+</script>
+
+</body>
+</html>
+
