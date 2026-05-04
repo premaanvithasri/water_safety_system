@@ -2,164 +2,242 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Water Safety Awareness System</title>
+<title>Smart Water Safety Monitor</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <style>
-    body {
-        font-family: Arial, sans-serif;
-        background: #eef6fb;
-        text-align: center;
-        padding: 30px;
-    }
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(to right, #dfefff, #f6fbff);
+    text-align: center;
+    padding: 20px;
+}
 
-    h1 {
-        color: #2c3e50;
-    }
+h1 {
+    color: #1f3c88;
+}
 
-    h3 {
-        color: #555;
-        margin-top: 5px;
-    }
+.container {
+    width: 90%;
+    max-width: 800px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+}
 
-    .container {
-        width: 65%;
-        margin: auto;
-        background: white;
-        padding: 25px;
-        border-radius: 10px;
-        box-shadow: 0 0 10px rgba(0,0,0,0.1);
-    }
+.status-box {
+    padding: 20px;
+    border-radius: 10px;
+    font-size: 22px;
+    font-weight: bold;
+    margin: 20px 0;
+    transition: 0.5s;
+}
 
-    .status-box {
-        padding: 20px;
-        border-radius: 8px;
-        font-size: 20px;
-        font-weight: bold;
-        margin: 20px 0;
-        transition: 0.5s;
-    }
+.safe { background: #2ecc71; color: white; }
+.caution { background: #f1c40f; color: black; }
+.unsafe { background: #e74c3c; color: white; animation: blink 1s infinite; }
 
-    .safe {
-        background: #2ecc71;
-        color: white;
-    }
+@keyframes blink {
+    50% { opacity: 0.6; }
+}
 
-    .caution {
-        background: #f1c40f;
-        color: black;
-    }
+.values {
+    margin-top: 10px;
+    font-size: 16px;
+    line-height: 1.6;
+}
 
-    .unsafe {
-        background: #e74c3c;
-        color: white;
-    }
+.controls {
+    margin-top: 15px;
+}
 
-    .values {
-        margin-top: 12px;
-        font-size: 16px;
-        font-weight: normal;
-        line-height: 1.7;
-    }
+button {
+    padding: 10px 15px;
+    margin: 5px;
+    border: none;
+    border-radius: 6px;
+    background: #1f3c88;
+    color: white;
+    cursor: pointer;
+}
 
-    .footer {
-        margin-top: 20px;
-        font-size: 14px;
-        color: #555;
-    }
+button:hover {
+    background: #162f6a;
+}
+
+.footer {
+    margin-top: 10px;
+    font-size: 14px;
+    color: #555;
+}
+
+canvas {
+    margin-top: 20px;
+}
 </style>
 </head>
 
 <body>
 
-<h1>🚰 Water Safety Awareness System</h1>
-<h3>(Design Thinking & Innovation – Software Prototype)</h3>
+<h1>💧 Smart Water Safety Monitor</h1>
 
 <div class="container">
 
     <div id="statusBox" class="status-box safe">
-        STATUS: SAFE TO DRINK
-        <div class="values">
-            pH = 7.2 <br>
-            TDS = 180 ppm <br>
-            E. coli = Absent <br>
-            Hardness = 120 mg/L <br>
-            Fluoride = 0.8 mg/L
-        </div>
+        Loading...
     </div>
 
-    <div class="footer">
-        Water quality is automatically monitored and updated every 5 seconds.
+    <div class="controls">
+        <button onclick="updateWaterStatus()">Manual Refresh</button>
+        <button onclick="toggleAuto()">Toggle Auto Update</button>
     </div>
+
+    <div class="footer" id="timestamp"></div>
+
+    <canvas id="waterChart"></canvas>
 
 </div>
 
+<audio id="alertSound">
+  <source src="https://www.soundjay.com/buttons/beep-07.mp3" type="audio/mpeg">
+</audio>
+
 <script>
-function updateWaterStatus() {
-    // Simulated sensor values
-    let pH = (Math.random() * (9 - 5) + 5).toFixed(1);
-    let tds = Math.floor(Math.random() * (700 - 100) + 100);
-    let ecoli = Math.random() < 0.75 ? "Absent" : "Present";
-    let hardness = Math.floor(Math.random() * (400 - 50) + 50);
-    let fluoride = (Math.random() * (2 - 0.3) + 0.3).toFixed(2);
+let auto = true;
+let interval;
 
-    let statusBox = document.getElementById("statusBox");
+let chartData = {
+    labels: [],
+    datasets: [
+        {
+            label: "TDS (ppm)",
+            data: [],
+            borderColor: "#3498db",
+            fill: false
+        },
+        {
+            label: "pH",
+            data: [],
+            borderColor: "#2ecc71",
+            fill: false
+        }
+    ]
+};
 
-    // Decision logic
+const ctx = document.getElementById("waterChart").getContext("2d");
+const waterChart = new Chart(ctx, {
+    type: "line",
+    data: chartData,
+    options: {
+        responsive: true,
+        scales: {
+            y: { beginAtZero: true }
+        }
+    }
+});
+
+function generateData() {
+    return {
+        pH: (Math.random() * (9 - 5) + 5).toFixed(1),
+        tds: Math.floor(Math.random() * 600 + 100),
+        ecoli: Math.random() < 0.8 ? "Absent" : "Present",
+        hardness: Math.floor(Math.random() * 350 + 50),
+        fluoride: (Math.random() * 1.8 + 0.3).toFixed(2)
+    };
+}
+
+function evaluateWater(d) {
     if (
-        pH >= 6.5 && pH <= 8.5 &&
-        tds <= 300 &&
-        ecoli === "Absent" &&
-        hardness <= 200 &&
-        fluoride <= 1.5
-    ) {
-        statusBox.className = "status-box safe";
-        statusBox.innerHTML = `
-            STATUS: SAFE TO DRINK
-            <div class="values">
-                pH = ${pH}<br>
-                TDS = ${tds} ppm<br>
-                E. coli = ${ecoli}<br>
-                Hardness = ${hardness} mg/L<br>
-                Fluoride = ${fluoride} mg/L
-            </div>`;
+        d.pH >= 6.5 && d.pH <= 8.5 &&
+        d.tds <= 300 &&
+        d.ecoli === "Absent" &&
+        d.hardness <= 200 &&
+        d.fluoride <= 1.5
+    ) return "safe";
+
+    if (
+        d.ecoli === "Absent" &&
+        d.tds <= 500 &&
+        d.fluoride <= 2
+    ) return "caution";
+
+    return "unsafe";
+}
+
+function updateWaterStatus() {
+    const d = generateData();
+    const status = evaluateWater(d);
+
+    const box = document.getElementById("statusBox");
+    box.className = "status-box " + status;
+
+    let message = {
+        safe: "✅ SAFE TO DRINK",
+        caution: "⚠️ CAUTION",
+        unsafe: "❌ NOT SAFE"
+    };
+
+    box.innerHTML = `
+        ${message[status]}
+        <div class="values">
+            pH = ${d.pH}<br>
+            TDS = ${d.tds} ppm<br>
+            E. coli = ${d.ecoli}<br>
+            Hardness = ${d.hardness} mg/L<br>
+            Fluoride = ${d.fluoride} mg/L
+        </div>
+    `;
+
+    if (status === "unsafe") {
+        document.getElementById("alertSound").play();
     }
-    else if (
-        ecoli === "Absent" &&
-        tds <= 500 &&
-        fluoride <= 2
-    ) {
-        statusBox.className = "status-box caution";
-        statusBox.innerHTML = `
-            STATUS: CAUTION
-            <div class="values">
-                pH = ${pH}<br>
-                TDS = ${tds} ppm<br>
-                E. coli = ${ecoli}<br>
-                Hardness = ${hardness} mg/L<br>
-                Fluoride = ${fluoride} mg/L
-            </div>`;
+
+    updateChart(d);
+    updateTime();
+}
+
+function updateChart(d) {
+    const time = new Date().toLocaleTimeString();
+
+    chartData.labels.push(time);
+    chartData.datasets[0].data.push(d.tds);
+    chartData.datasets[1].data.push(d.pH);
+
+    if (chartData.labels.length > 10) {
+        chartData.labels.shift();
+        chartData.datasets.forEach(ds => ds.data.shift());
     }
-    else {
-        statusBox.className = "status-box unsafe";
-        statusBox.innerHTML = `
-            STATUS: NOT SAFE TO DRINK
-            <div class="values">
-                pH = ${pH}<br>
-                TDS = ${tds} ppm<br>
-                E. coli = ${ecoli}<br>
-                Hardness = ${hardness} mg/L<br>
-                Fluoride = ${fluoride} mg/L
-            </div>`;
+
+    waterChart.update();
+}
+
+function updateTime() {
+    document.getElementById("timestamp").innerText =
+        "Last updated: " + new Date().toLocaleString();
+}
+
+function toggleAuto() {
+    auto = !auto;
+    if (auto) {
+        startAuto();
+    } else {
+        clearInterval(interval);
     }
 }
 
-// Run immediately on load
-updateWaterStatus();
+function startAuto() {
+    interval = setInterval(updateWaterStatus, 5000);
+}
 
-// Auto-update every 5 seconds
-setInterval(updateWaterStatus, 5000);
+// Init
+updateWaterStatus();
+startAuto();
+
 </script>
 
 </body>
 </html>
-
